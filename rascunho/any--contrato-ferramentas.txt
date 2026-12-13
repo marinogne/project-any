@@ -1,0 +1,19 @@
+Nome: dormir
+Descrição: Vai para a cama dormir. Use quando estiver cansada ou depois de fazer muitas coisas seguidas. Ao acordar, você está descansada.
+Parâmetros: nenhum.
+Retorno: Você dormiu por um tempo e acordou descansada.
+
+Nome: caderno_desenhar
+Descrição: Desenha no seu caderno. Use quando estiver inspirada ou quiser registrar algo que gostou, como algo que aprendeu. O desenho fica guardado no caderno
+Parâmetros: titulo, cores, formas
+Retorno: Desenho 'título' salvo na página N do caderno.
+
+Nome: google_pesquisar
+Descrição: Pesquisa um assunto no Google. Use quando algo te deixar curiosa ou quando quiser entender o porquê de alguma coisa.
+Parâmetros: assunto.
+Retorno: Resultados da pesquisa.
+
+Nome: blog_postar
+Descrição: Publica um post no seu blog pessoal, que qualquer pessoa pode ler. Use para compartilhar algo que aprendeu, contar uma piada ou escrever um pensamento.
+Parâmetros: titulo (texto, obrigatório) e texto (texto, obrigatório)
+Retorno: ost 'título' publicado no blog.
