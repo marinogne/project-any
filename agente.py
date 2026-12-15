@@ -32,6 +32,24 @@ def executar(chamada):
 falsa = types.FunctionCall(name="dormir", id="teste-1") #chamada sem api com a funcao dormir
 falsa2 = types.FunctionCall(name="voar", args={}, id="teste-2") #chamada sem api 2 com funcao inexistente
 
+# resposta fixa, para testar as parts dos candidatos de respostas
+parte1 = types.Part(text="Estive")
+parte2 = types.Part(text=" pesquisando tanta coisa no computador que minhas patinhas estão pesando uma tonelada. Acho que preciso mesmo de um bom descanso.")
+parte3 = types.Part(function_call=types.FunctionCall(name="dormir", args={}, id="x"))
+mensagem = types.Content(role="model", parts=[parte1, parte2, parte3])
+candidatos = types.Candidate(content=mensagem)
+resposta_falsa = types.GenerateContentResponse(candidates=[candidatos])
+
+
+def juntar_texto(resposta):
+  pedacos = []
+  for part in resposta.candidates[0].content.parts: #laço que percorre parte por parte da resposta
+    if part.text:
+      pedacos.append(part.text) # acrescenta cada parte ao final da lista
+  return "".join(pedacos) # pega os pedacos e junta em um texto só
+    
+
 if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não roda. Tambem utilizado para teste, pois esse bloco só roda quando esse arquivo é executado diretamente
   print(executar(falsa))
   print(executar(falsa2))
+  print(repr(juntar_texto(resposta_falsa))) #repr mostra aspas e deixa visivel os espacos a mais no inicio ou fim
