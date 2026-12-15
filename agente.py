@@ -47,9 +47,24 @@ def juntar_texto(resposta):
     if part.text:
       pedacos.append(part.text) # acrescenta cada parte ao final da lista
   return "".join(pedacos) # pega os pedacos e junta em um texto só
-    
+
+def montar_resultado(chamada, resultado):
+    result = {
+      "result": resultado,
+    }
+    funcao_ferramenta = types.FunctionResponse(id=chamada.id, name=chamada.name, response=result) # A função recebe o texto e monta o dicionário {"result": ...} dentro dela.
+    parte = types.Part(function_response= funcao_ferramenta)
+    conteudo = types.Content(role="user", parts=[parte])
+    return conteudo
 
 if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não roda. Tambem utilizado para teste, pois esse bloco só roda quando esse arquivo é executado diretamente
-  print(executar(falsa))
-  print(executar(falsa2))
-  print(repr(juntar_texto(resposta_falsa))) #repr mostra aspas e deixa visivel os espacos a mais no inicio ou fim
+  
+  # print(executar(falsa2))
+  # print(repr(juntar_texto(resposta_falsa))) #repr mostra aspas e deixa visivel os espacos a mais no inicio ou fim    
+  resultado = executar(falsa)
+  resultado2 = executar(falsa2)
+  print(montar_resultado(falsa2, resultado2))
+  
+#    id -	De qual pedido é este resultado?	 - chamada.id
+#    name-	De qual ferramenta?	- chamada.name
+#    response -	O que a ferramenta devolveu? -	O que o executar devolveu, dentro de um dicionário 
