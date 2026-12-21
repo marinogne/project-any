@@ -8,12 +8,15 @@ with open("any_system_instructions.md", "r", encoding="utf-8") as f:
 
 dormir_function = {
   "name": "dormir",
-  "description": "Vai para a cama dormir. Use quando estiver cansada ou depois de fazer muitas coisas seguidas. Ao acordar, você está descansada.",
+  "description": "Durma na cama. Use quando estiver cansada ou teve um dia longo. Depois disso, você fica descansada e com energia renovada.",
 }
+
 # configrua o cliente e as ferramentas
 client = genai.Client()
 tools = types.Tool(function_declarations=[dormir_function])
 config = types.GenerateContentConfig(tools=[tools], system_instruction=alma) #aqui ele recebe as instrucoes que estao no arquivo da variavel alma
+
+
 
 # função dormir
 def dormir():
@@ -57,14 +60,66 @@ def montar_resultado(chamada, resultado):
     conteudo = types.Content(role="user", parts=[parte])
     return conteudo
 
+
+
+
 if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não roda. Tambem utilizado para teste, pois esse bloco só roda quando esse arquivo é executado diretamente
   
   # print(executar(falsa2))
-  # print(repr(juntar_texto(resposta_falsa))) #repr mostra aspas e deixa visivel os espacos a mais no inicio ou fim    
-  resultado = executar(falsa)
-  resultado2 = executar(falsa2)
-  print(montar_resultado(falsa2, resultado2))
+  # print(repr(juntar_texto(resposta_falsa))) #repr mostra aspas e deixa visivel os espacos a mais no inicio ou fim   
+  #   id -	De qual pedido é este resultado?	 - chamada.id
+  #   name-	De qual ferramenta?	- chamada.name
+  #   response -	O que a ferramenta devolveu? -	O que o executar devolveu, dentro de um dicionário 
+
+  # 1. Criar historico com a mensagem "Está exausta." (veja no "Step 2" da documentação como se cria um Content de usuário).
+  historico = [
+    types.Content(role="user", parts=[types.Part(text="Você fez muitas coisas hoje, desenhou, twittou, lacrou demais, e agora está exausta.")])
+  ]
   
-#    id -	De qual pedido é este resultado?	 - chamada.id
-#    name-	De qual ferramenta?	- chamada.name
-#    response -	O que a ferramenta devolveu? -	O que o executar devolveu, dentro de um dicionário 
+  # 2. Chamar o Gemini passando historico em contents .
+  response = client.models.generate_content(
+    model=MODEL,
+    contents=historico,
+    config=config,
+  ) 
+  
+  # 3. Imprimir a fala da Any (etapa 4).
+  fala = juntar_texto(response)
+  print("Fala: ", fala)
+  
+  for part in response.candidates[0].content.parts:
+    if part.function_call:
+      print(f"Ferramenta: {part.function_call.name}\nArgs: {part.function_call.args}\nID: {part.function_call.id}")
+      
+  # 4. Guardar no histórico response.candidates[0].content , o objeto original.
+  historico.append(response.candidates[0].content)      
+  
+   
+  # 5. Percorrer as partes e separar os pedidos de função.
+  pedidos = []
+  for part in response.candidates[0].content.parts:
+    if part.function_call:
+      pedidos.append(part.function_call)
+  
+  # 6. Se não houver pedido, parar aqui: não há segundo pedido à API.
+  if not pedidos:
+    print("Nada a fazer")
+# 7. Para cada pedido, executar (etapa 3) e montar o resultado (etapa 5).
+
+  else:
+    for pedido in pedidos:
+      resultado = executar(pedido)
+      content = montar_resultado(pedido, resultado)
+        # 8. Guardar o resultado no histórico.
+      historico.append(content)
+  
+  # 9. Chamar o Gemini de novo com o histórico completo.
+    response_final = client.models.generate_content(
+      model=MODEL,
+      contents=historico,
+      config=config,
+    )
+  
+  # 10. Imprimir o texto final.
+    fala_final=juntar_texto(response_final)
+    print("Fala final: ", fala_final) 
