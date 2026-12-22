@@ -59,9 +59,15 @@ def montar_resultado(chamada, resultado):
     parte = types.Part(function_response= funcao_ferramenta)
     conteudo = types.Content(role="user", parts=[parte])
     return conteudo
-
-
-
+  
+def chamar_modelo(historico):
+  response = client.models.generate_content(
+    model=MODEL,
+    contents=historico,
+    config=config,
+  )
+  
+  return response
 
 if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não roda. Tambem utilizado para teste, pois esse bloco só roda quando esse arquivo é executado diretamente
   
@@ -77,27 +83,23 @@ if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não r
   ]
   
   # 2. Chamar o Gemini passando historico em contents .
-  response = client.models.generate_content(
-    model=MODEL,
-    contents=historico,
-    config=config,
-  ) 
+  response_inicial = chamar_modelo(historico)
   
   # 3. Imprimir a fala da Any (etapa 4).
-  fala = juntar_texto(response)
+  fala = juntar_texto(response_inicial)
   print("Fala: ", fala)
   
-  for part in response.candidates[0].content.parts:
+  for part in response_inicial.candidates[0].content.parts:
     if part.function_call:
       print(f"Ferramenta: {part.function_call.name}\nArgs: {part.function_call.args}\nID: {part.function_call.id}")
       
   # 4. Guardar no histórico response.candidates[0].content , o objeto original.
-  historico.append(response.candidates[0].content)      
+  historico.append(response_inicial.candidates[0].content)      
   
    
   # 5. Percorrer as partes e separar os pedidos de função.
   pedidos = []
-  for part in response.candidates[0].content.parts:
+  for part in response_inicial.candidates[0].content.parts:
     if part.function_call:
       pedidos.append(part.function_call)
   
@@ -114,11 +116,7 @@ if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não r
       historico.append(content)
   
   # 9. Chamar o Gemini de novo com o histórico completo.
-    response_final = client.models.generate_content(
-      model=MODEL,
-      contents=historico,
-      config=config,
-    )
+    response_final = chamar_modelo(historico)
   
   # 10. Imprimir o texto final.
     fala_final=juntar_texto(response_final)
