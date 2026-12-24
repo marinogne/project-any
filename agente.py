@@ -26,7 +26,7 @@ ferramentas = {
   "dormir": dormir, # "dormir" é um texto e dormir é a função
   }
 
-# Passo 3: ferramenta com erro não derruba o programa. Hoje o executar só trata o nome inexistente. Se o modelo mandar um argumento a mais ou a menos, o ** causa TypeError e o programa cai. Envolva a chamada da ferramenta num try/except e devolva o erro como texto: o modelo lê o aviso e se corrige, como no caso do nome inexistente. Pesquise “python try except Exception as”. Confira, sem API: dormir chamado com args={"x": 1} devolve um texto de erro, sem cair.
+
 def executar(chamada):
   if chamada.name not in ferramentas:
     return "Essa ferramenta não existe: " + chamada.name
@@ -39,7 +39,7 @@ def executar(chamada):
       return f"Erro ao usar {chamada.name}: {erro}"
   
 
-  # try/except é usado para tratar erros, no try escreve o código que pode ocorrer erros e no except, caso ocorra algum erro, except que será executado
+  # try/except é usado para tratar erros, no try escreve o código que pode ocorrer erros e no except, caso ocorra algum erro, except que será executado. Dessa forma, o programa não para
 
 
 falsa = types.FunctionCall(name="dormir", id="teste-1") #chamada sem api com a funcao dormir
@@ -69,7 +69,7 @@ def montar_resultado(chamada, resultado):
   parte = types.Part(function_response= funcao_ferramenta)
   
   return parte
-  
+
 def chamar_modelo(historico):
   response = client.models.generate_content(
     model=MODEL,
@@ -79,7 +79,52 @@ def chamar_modelo(historico):
   
   return response
 
- 
+# Passo 4: o ciclo vira uma função. Crie rodar_turno(historico): recebe a lista com a mensagem inicial, faz o ciclo e devolve o texto final. Listas em Python são alteradas no lugar, então o append dentro da função muda a lista de quem chamou; teste isso com um exemplo pequeno antes de depender disso. Dentro de uma função, o caso “nada a fazer” pode virar um return, que dispensa o else e um nível de recuo. Pesquise “python lista mutável passada para função”.
+
+# 1. Criar historico com a mensagem "Está exausta." (veja no "Step 2" da documentação como se cria um Content de usuário).
+
+def rodar_turno(historico):
+  # 2. Chamar o Gemini passando historico em contents .
+  response_inicial = chamar_modelo(historico)
+  
+  # 3.armazena fala inicial da Any.
+  fala = juntar_texto(response_inicial)
+
+  # 4. Guardar no histórico response.candidates[0].content , o objeto original.
+  historico.append(response_inicial.candidates[0].content)      
+  
+  # 5. Percorrer as partes e separar os pedidos de função.
+  pedidos = []
+  for part in response_inicial.candidates[0].content.parts:
+    if part.function_call:
+      pedidos.append(part.function_call)
+      print(f"Ferramenta: {part.function_call.name}\nArgs: {part.function_call.args}\nID: {part.function_call.id}")
+  
+  # 6. Se não houver pedido, parar aqui: não há segundo pedido à API.
+  if not pedidos:
+    return fala
+
+  print(fala)
+
+# 7. Para cada pedido, executar (etapa 3) e montar o resultado (etapa 5).
+
+  partes = []
+  for pedido in pedidos:
+    resultado = executar(pedido)
+    parte = montar_resultado(pedido, resultado)
+      # 8. Guardar o resultado no histórico.
+    partes.append(parte)
+  
+  conteudo = types.Content(role="user", parts=partes)
+  
+  historico.append(conteudo)
+
+# 9. Chamar o Gemini de novo com o histórico completo.
+  response_final = chamar_modelo(historico)
+
+# 10. Imprimir o texto final.
+  fala_final=juntar_texto(response_final)
+  return fala_final
 
 if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não roda. Tambem utilizado para teste, pois esse bloco só roda quando esse arquivo é executado diretamente
   
@@ -88,56 +133,10 @@ if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não r
   #   id -	De qual pedido é este resultado?	 - chamada.id
   #   name-	De qual ferramenta?	- chamada.name
   #   response -	O que a ferramenta devolveu? -	O que o executar devolveu, dentro de um dicionário 
-
-  # Ciclo das ferramentas
-  # 1. Criar historico com a mensagem "Está exausta." (veja no "Step 2" da documentação como se cria um Content de usuário).
-
   historico = [
-    types.Content(role="user", parts=[types.Part(text="Você fez muitas coisas hoje, desenhou, twittou, lacrou demais, e agora está exausta.")])
+  types.Content(role="user", parts=[types.Part(text="Você fez muitas coisas hoje, desenhou, twittou, lacrou demais, e agora está exausta.")])
   ]
   
-  # 2. Chamar o Gemini passando historico em contents .
-  response_inicial = chamar_modelo(historico)
+  turno = rodar_turno(historico)
   
-  # 3. Imprimir a fala da Any (etapa 4).
-  fala = juntar_texto(response_inicial)
-  print("Fala: ", fala)
-  
-  for part in response_inicial.candidates[0].content.parts:
-    if part.function_call:
-      print(f"Ferramenta: {part.function_call.name}\nArgs: {part.function_call.args}\nID: {part.function_call.id}")
-      
-  # 4. Guardar no histórico response.candidates[0].content , o objeto original.
-  historico.append(response_inicial.candidates[0].content)      
-  
-   
-  # 5. Percorrer as partes e separar os pedidos de função.
-  pedidos = []
-  for part in response_inicial.candidates[0].content.parts:
-    if part.function_call:
-      pedidos.append(part.function_call)
-  
-  # 6. Se não houver pedido, parar aqui: não há segundo pedido à API.
-  if not pedidos:
-    print("Nada a fazer")
-# 7. Para cada pedido, executar (etapa 3) e montar o resultado (etapa 5).
-
-  else:
-    partes = []
-    for pedido in pedidos:
-      resultado = executar(pedido)
-      parte = montar_resultado(pedido, resultado)
-        # 8. Guardar o resultado no histórico.
-      partes.append(parte)
-    
-    conteudo = types.Content(role="user", parts=partes)
-    
-    historico.append(conteudo)
-    
-  
-  # 9. Chamar o Gemini de novo com o histórico completo.
-    response_final = chamar_modelo(historico)
-  
-  # 10. Imprimir o texto final.
-    fala_final=juntar_texto(response_final)
-    print("Fala final: ", fala_final) 
+  print(turno)
