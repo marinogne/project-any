@@ -52,13 +52,13 @@ def juntar_texto(resposta):
   return "".join(pedacos) # pega os pedacos e junta em um texto só
 
 def montar_resultado(chamada, resultado):
-    result = {
-      "result": resultado,
-    }
-    funcao_ferramenta = types.FunctionResponse(id=chamada.id, name=chamada.name, response=result) # A função recebe o texto e monta o dicionário {"result": ...} dentro dela.
-    parte = types.Part(function_response= funcao_ferramenta)
-    conteudo = types.Content(role="user", parts=[parte])
-    return conteudo
+  result = {
+    "result": resultado,
+  }
+  funcao_ferramenta = types.FunctionResponse(id=chamada.id, name=chamada.name, response=result) # A função recebe o texto e monta o dicionário {"result": ...} dentro dela.
+  parte = types.Part(function_response= funcao_ferramenta)
+  
+  return parte
   
 def chamar_modelo(historico):
   response = client.models.generate_content(
@@ -69,6 +69,8 @@ def chamar_modelo(historico):
   
   return response
 
+ 
+
 if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não roda. Tambem utilizado para teste, pois esse bloco só roda quando esse arquivo é executado diretamente
   
   # print(executar(falsa2))
@@ -77,7 +79,9 @@ if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não r
   #   name-	De qual ferramenta?	- chamada.name
   #   response -	O que a ferramenta devolveu? -	O que o executar devolveu, dentro de um dicionário 
 
+  # Ciclo das ferramentas
   # 1. Criar historico com a mensagem "Está exausta." (veja no "Step 2" da documentação como se cria um Content de usuário).
+
   historico = [
     types.Content(role="user", parts=[types.Part(text="Você fez muitas coisas hoje, desenhou, twittou, lacrou demais, e agora está exausta.")])
   ]
@@ -109,11 +113,17 @@ if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não r
 # 7. Para cada pedido, executar (etapa 3) e montar o resultado (etapa 5).
 
   else:
+    partes = []
     for pedido in pedidos:
       resultado = executar(pedido)
-      content = montar_resultado(pedido, resultado)
+      parte = montar_resultado(pedido, resultado)
         # 8. Guardar o resultado no histórico.
-      historico.append(content)
+      partes.append(parte)
+    
+    conteudo = types.Content(role="user", parts=partes)
+    
+    historico.append(conteudo)
+    
   
   # 9. Chamar o Gemini de novo com o histórico completo.
     response_final = chamar_modelo(historico)
