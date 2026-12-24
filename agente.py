@@ -26,11 +26,21 @@ ferramentas = {
   "dormir": dormir, # "dormir" é um texto e dormir é a função
   }
 
+# Passo 3: ferramenta com erro não derruba o programa. Hoje o executar só trata o nome inexistente. Se o modelo mandar um argumento a mais ou a menos, o ** causa TypeError e o programa cai. Envolva a chamada da ferramenta num try/except e devolva o erro como texto: o modelo lê o aviso e se corrige, como no caso do nome inexistente. Pesquise “python try except Exception as”. Confira, sem API: dormir chamado com args={"x": 1} devolve um texto de erro, sem cair.
 def executar(chamada):
   if chamada.name not in ferramentas:
-    return "Essa ferramenta não existe: " + chamada.name 
+    return "Essa ferramenta não existe: " + chamada.name
+  
   ferramenta = ferramentas[chamada.name] # vai selecionar a ferramenta com base na chamada
-  return ferramenta(**chamada.args or {}) # ** são kwargs, é o desempacotar de um dicionario dos argumentos para uma função, se a função tiver argymentos vazios tambem ira funcionar se for {} ao inves de None. Por isso o or, : ele escolhe o primeiro valor que o Python considera "verdadeiro". None e {} contam como "vazio", então None or {} vira {}. É isso que protege o seu código quando args não vem.
+  try:
+    return ferramenta(**chamada.args or {}) # ** são kwargs, é o desempacotar de um dicionario dos argumentos para uma função, se a função tiver argymentos vazios tambem ira funcionar se for {} ao inves de None. Por isso o or, : ele escolhe o primeiro valor que o Python considera "verdadeiro". None e {} contam como "vazio", então None or {} vira {}. É isso que protege o seu código quando args não vem.
+  
+  except Exception as erro:
+      return f"Erro ao usar {chamada.name}: {erro}"
+  
+
+  # try/except é usado para tratar erros, no try escreve o código que pode ocorrer erros e no except, caso ocorra algum erro, except que será executado
+
 
 falsa = types.FunctionCall(name="dormir", id="teste-1") #chamada sem api com a funcao dormir
 falsa2 = types.FunctionCall(name="voar", args={}, id="teste-2") #chamada sem api 2 com funcao inexistente
