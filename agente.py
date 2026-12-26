@@ -2,6 +2,7 @@ from google import genai
 from google.genai import types
 
 MODEL = "gemini-3.5-flash-lite"
+LIMIT = 5
 
 with open("any_system_instructions.md", "r", encoding="utf-8") as f:
   alma = f.read() # Le o arquivo onde está salvo system-instructions da any
@@ -79,55 +80,36 @@ def chamar_modelo(historico):
   
   return response
 
-# Passo 4: o ciclo vira uma função. Crie rodar_turno(historico): recebe a lista com a mensagem inicial, faz o ciclo e devolve o texto final. Listas em Python são alteradas no lugar, então o append dentro da função muda a lista de quem chamou; teste isso com um exemplo pequeno antes de depender disso. Dentro de uma função, o caso “nada a fazer” pode virar um return, que dispensa o else e um nível de recuo. Pesquise “python lista mutável passada para função”.
+def rodar_turno(historico):  
+  for cont in range(LIMIT):
+    response = chamar_modelo(historico)
+    
+    fala = juntar_texto(response)
 
-# 1. Criar historico com a mensagem "Está exausta." (veja no "Step 2" da documentação como se cria um Content de usuário).
+    historico.append(response.candidates[0].content)      
+    
+    pedidos = []
+    for part in response.candidates[0].content.parts:
+      if part.function_call:
+        pedidos.append(part.function_call)
+        print(f"Ferramenta: {part.function_call.name}\nArgs: {part.function_call.args}\nID: {part.function_call.id}")
+    
+    if not pedidos:
+      return fala
 
-def rodar_turno(historico):
-  # 2. Chamar o Gemini passando historico em contents .
-  response_inicial = chamar_modelo(historico)
-  
-  # 3.armazena fala inicial da Any.
-  fala = juntar_texto(response_inicial)
-
-  # 4. Guardar no histórico response.candidates[0].content , o objeto original.
-  historico.append(response_inicial.candidates[0].content)      
-  
-  # 5. Percorrer as partes e separar os pedidos de função.
-  pedidos = []
-  for part in response_inicial.candidates[0].content.parts:
-    if part.function_call:
-      pedidos.append(part.function_call)
-      print(f"Ferramenta: {part.function_call.name}\nArgs: {part.function_call.args}\nID: {part.function_call.id}")
-  
-  # 6. Se não houver pedido, parar aqui: não há segundo pedido à API.
-  if not pedidos:
-    return fala
-
-  print(fala)
-
-# 7. Para cada pedido, executar (etapa 3) e montar o resultado (etapa 5).
-
-  partes = []
-  for pedido in pedidos:
-    resultado = executar(pedido)
-    parte = montar_resultado(pedido, resultado)
-      # 8. Guardar o resultado no histórico.
-    partes.append(parte)
-  
-  conteudo = types.Content(role="user", parts=partes)
-  
-  historico.append(conteudo)
-
-# 9. Chamar o Gemini de novo com o histórico completo.
-  response_final = chamar_modelo(historico)
-
-# 10. Imprimir o texto final.
-  fala_final=juntar_texto(response_final)
-  return fala_final
+    partes = []
+    for pedido in pedidos:
+      resultado = executar(pedido)
+      parte = montar_resultado(pedido, resultado)
+      partes.append(parte)
+    
+    conteudo = types.Content(role="user", parts=partes)
+    historico.append(conteudo)
+      
+  print("Limite atingido!")
+  return fala
 
 if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não roda. Tambem utilizado para teste, pois esse bloco só roda quando esse arquivo é executado diretamente
-  
   # print(executar(falsa2))
   # print(repr(juntar_texto(resposta_falsa))) #repr mostra aspas e deixa visivel os espacos a mais no inicio ou fim   
   #   id -	De qual pedido é este resultado?	 - chamada.id
@@ -137,6 +119,5 @@ if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não r
   types.Content(role="user", parts=[types.Part(text="Você fez muitas coisas hoje, desenhou, twittou, lacrou demais, e agora está exausta.")])
   ]
   
-  turno = rodar_turno(historico)
-  
+  turno = rodar_turno(historico) 
   print(turno)
