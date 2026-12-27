@@ -1,6 +1,7 @@
 from google import genai
 from google.genai import types
 import json
+from pathlib import Path
 
 MODEL = "gemini-3.5-flash-lite"
 LIMIT = 5
@@ -35,12 +36,31 @@ desenhar_function ={
       },
     },
     "required": ["titulo", "cores", "formas"],
-  }
+  },
+}
+
+blog_function = {
+  "name": "blog_postar",
+  "description": "Publica um post no seu blog pessoal, que qualquer pessoa pode ler. Use para compartilhar algo que aprendeu, contar uma piada ou escrever um pensamento.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "titulo": {
+        "type": "string",
+        "description": "Titulo do post, deve ser objetivo ao que ela escreveu no post.",
+      },
+      "texto": {
+        "type": "string",
+        "description": "Texto do post, any escreve sobre o assunto que ela quiser, pode ser longo ou curto, mas no máximo 500 caracteres."
+      },
+    },
+    "required": ["titulo", "texto"],
+  },
 }
 
 # configrua o cliente e as ferramentas
 client = genai.Client()
-tools = types.Tool(function_declarations=[dormir_function, desenhar_function])
+tools = types.Tool(function_declarations=[dormir_function, desenhar_function, blog_function])
 config = types.GenerateContentConfig(tools=[tools], system_instruction=alma) #aqui ele recebe as instrucoes que estao no arquivo da variavel alma
 
 # função dormir
@@ -72,9 +92,35 @@ def desenhar(titulo, cores, formas):
   salvar_historico_caderno(caderno)
   return f"Desenho '{titulo}' salvo na página {n_pagina} do caderno."
 
+def blog_postar(titulo, texto):
+  tam_post = len(texto)
+  if tam_post == 0 or tam_post > 500:
+    return "O texto do post precisa ter mais do que 0 e menos do que 500 caracteres."
+  pasta = Path("blog")
+  pasta.mkdir(exist_ok=True)
+  
+  blogs = list(pasta.glob("*.txt"))
+  n_post = len(blogs) + 1
+  
+  post = f"Título: {titulo}\n\n{texto}"
+  caminho = pasta / f"post_{n_post}.txt"
+  
+  while caminho.exists():
+    n_post = n_post + 1
+    caminho = pasta / f"post_{n_post}.txt"
+  
+  try:
+    with open(caminho, "x", encoding="utf-8") as f:
+      f.write(post)
+  except FileExistsError:
+    return "Erro: já existe um post com esse número."
+    
+  return f"Post '{titulo}' publicado no blog como {caminho.name}."
+
 ferramentas = {
   "dormir": dormir, # "dormir" é um texto e dormir é a função
   "desenhar": desenhar,
+  "blog_postar": blog_postar,
   }
 
 def executar(chamada):
@@ -105,8 +151,9 @@ resposta_falsa = types.GenerateContentResponse(candidates=[candidatos])
 
 
 def juntar_texto(resposta):
+  partes = resposta.candidates[0].content.parts or []
   pedacos = []
-  for part in resposta.candidates[0].content.parts: #laço que percorre parte por parte da resposta
+  for part in partes: #laço que percorre parte por parte da resposta
     if part.text:
       pedacos.append(part.text) # acrescenta cada parte ao final da lista
   return "".join(pedacos) # pega os pedacos e junta em um texto só
@@ -137,8 +184,10 @@ def rodar_turno(historico):
 
     historico.append(response.candidates[0].content)      
     
-    pedidos = []
-    for part in response.candidates[0].content.parts:
+    partes_response = response.candidates[0].content.parts or []
+    
+    pedidos = [] # se pedido args for none, automaticamente pega [] para que rode no for, ja que NONE é False
+    for part in partes_response:
       if part.function_call:
         pedidos.append(part.function_call)
         print(f"Ferramenta: {part.function_call.name}\nArgs: {part.function_call.args}\nID: {part.function_call.id}")
@@ -166,7 +215,7 @@ if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não r
   #   response -	O que a ferramenta devolveu? -	O que o executar devolveu, dentro de um dicionário 
   
   historico = [
-  types.Content(role="user", parts=[types.Part(text="Você viu uma borboleta pousada no galho de uma árvore e a achou muito linda.")])
+  types.Content(role="user", parts=[types.Part(text="Você começou a pensar sobre a desigualdade social e está com a mão queimando pra escrever alguma coisa.")])
   ]
   
   turno = rodar_turno(historico) 
