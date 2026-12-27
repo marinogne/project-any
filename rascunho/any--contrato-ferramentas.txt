@@ -5,7 +5,7 @@ Retorno: Você dormiu por um tempo e acordou descansada.
 
 Nome: desenhar
 Descrição: Desenha no seu caderno. Use quando estiver inspirada ou quiser registrar algo que gostou, como algo que aprendeu. O desenho fica guardado no caderno
-Parâmetros: titulo, cores, formas, pagina do caderno
+Parâmetros: titulo, cores, formas
 Retorno: Desenho 'título' salvo na página N do caderno.
 
 Nome: google_pesquisar
