@@ -52,7 +52,7 @@ def carregar_historico_caderno():
     with open("caderno.json", "r", encoding="utf-8") as f:
       return json.load(f)
   except FileNotFoundError:
-    return []
+    return []    
       
 def salvar_historico_caderno(caderno):
   with open("caderno.json", "w", encoding="utf-8") as f:
@@ -62,7 +62,10 @@ def salvar_historico_caderno(caderno):
 def desenhar(titulo, cores, formas): 
   if not isinstance(cores, list) or not isinstance(formas, list):
     return "Erro: cores e formas precisa de uma lista."
-  caderno = carregar_historico_caderno()
+  try:
+    caderno = carregar_historico_caderno()
+  except json.JSONDecodeError:
+    return "Não foi possível abrir o caderno, e por isso o desenho não foi salvo."
   pagina = {"titulo": titulo, "cores": cores, "formas": formas}
   caderno.append(pagina)
   n_pagina = len(caderno)
