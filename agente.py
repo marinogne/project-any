@@ -1,5 +1,6 @@
 from google import genai
 from google.genai import types
+import json
 
 MODEL = "gemini-3.5-flash-lite"
 LIMIT = 5
@@ -12,21 +13,66 @@ dormir_function = {
   "description": "Durma na cama. Use quando estiver cansada ou teve um dia longo. Depois disso, você fica descansada e com energia renovada.",
 }
 
+desenhar_function ={
+  "name": "desenhar",
+  "description": "Desenha no seu caderno. Use quando estiver inspirada ou quiser registrar algo que gostou, como algo que aprendeu. O desenho fica guardado no caderno",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "titulo": {
+        "type": "string",
+        "description": "Título do desenho dela, deve ser bem simples e pensado por any.",
+      },
+      "cores": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Cores utilizadas no desenho.",
+      },
+      "formas": {
+        "type": "array",
+        "items": {"type": "string"},
+        "description": "Formas utilizada no desenho e suas caracteristicas.",
+      },
+    },
+    "required": ["titulo", "cores", "formas"],
+  }
+}
+
 # configrua o cliente e as ferramentas
 client = genai.Client()
-tools = types.Tool(function_declarations=[dormir_function])
+tools = types.Tool(function_declarations=[dormir_function, desenhar_function])
 config = types.GenerateContentConfig(tools=[tools], system_instruction=alma) #aqui ele recebe as instrucoes que estao no arquivo da variavel alma
-
-
 
 # função dormir
 def dormir():
   return "Você dormiu por um tempo e acordou descansada."
 
+def carregar_historico_caderno():
+  try:
+    with open("caderno.json", "r", encoding="utf-8") as f:
+      return json.load(f)
+  except FileNotFoundError:
+    return []
+      
+def salvar_historico_caderno(caderno):
+  with open("caderno.json", "w", encoding="utf-8") as f:
+    json.dump(caderno, f, ensure_ascii=False, indent=2)
+    
+#funcao desenhar
+def desenhar(titulo, cores, formas): 
+  if not isinstance(cores, list) or not isinstance(formas, list):
+    return "Erro: cores e formas precisa de uma lista."
+  caderno = carregar_historico_caderno()
+  pagina = {"titulo": titulo, "cores": cores, "formas": formas}
+  caderno.append(pagina)
+  n_pagina = len(caderno)
+  salvar_historico_caderno(caderno)
+  return f"Desenho '{titulo}' salvo na página {n_pagina} do caderno."
+
 ferramentas = {
   "dormir": dormir, # "dormir" é um texto e dormir é a função
+  "desenhar": desenhar,
   }
-
 
 def executar(chamada):
   if chamada.name not in ferramentas:
@@ -115,9 +161,11 @@ if __name__ == "__main__": # quando esse arquivo é importado, esse bloco não r
   #   id -	De qual pedido é este resultado?	 - chamada.id
   #   name-	De qual ferramenta?	- chamada.name
   #   response -	O que a ferramenta devolveu? -	O que o executar devolveu, dentro de um dicionário 
+  
   historico = [
-  types.Content(role="user", parts=[types.Part(text="Você fez muitas coisas hoje, desenhou, twittou, lacrou demais, e agora está exausta.")])
+  types.Content(role="user", parts=[types.Part(text="Você viu uma borboleta pousada no galho de uma árvore e a achou muito linda.")])
   ]
   
   turno = rodar_turno(historico) 
   print(turno)
+  
