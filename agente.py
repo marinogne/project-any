@@ -105,6 +105,10 @@ def blog_postar(titulo, texto):
   post = f"Título: {titulo}\n\n{texto}"
   caminho = pasta / f"post_{n_post}.txt"
   
+  while caminho.exists():
+    n_post = n_post + 1
+    caminho = pasta / f"post_{n_post}.txt"
+  
   try:
     with open(caminho, "x", encoding="utf-8") as f:
       f.write(post)
